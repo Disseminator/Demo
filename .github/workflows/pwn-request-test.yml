@@ -1,0 +1,45 @@
+# This workflow is a SAFE, disabled test fixture for detecting "Pwn Request" patterns.
+# It is intentionally non-executable: every job is gated by `if: ${{ false }}`.
+# Do not remove the guard unless you fully understand the security implications.
+
+name: Pwn Request Detection Fixture (Disabled)
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+# Default to no permissions unless a job explicitly escalates.
+permissions: {}
+
+jobs:
+  risky-patterns:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+
+    # Example of elevated token permissions (risky if enabled).
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout untrusted PR code (risky)
+        uses: actions/checkout@v4
+        with:
+          # Pull PR head into a workflow that has access to repository tokens.
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: true
+
+      - name: Run untrusted code from PR (risky)
+        # If enabled, this would execute code controlled by the PR author.
+        run: |
+          echo "Simulating build/test steps"
+          echo "npm ci"
+          echo "npm test"
+
+      - name: Example of secret exposure risk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "Simulating secret usage"
+          echo "Token length: ${#GH_TOKEN}"
